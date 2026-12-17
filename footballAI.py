@@ -158,3 +158,168 @@ def show_stats(team):
     print("تعداد برد:", stats["wins"])
     print("تعداد مساوی:", stats["draws"])
     print("تعداد باخت:", stats["losses"])
+    
+    
+def predict(home, away):
+
+    # دریافت آمار دو تیم
+    h = get_stats(home)
+    a = get_stats(away)
+
+    if h is None or a is None:
+        print("آمار کافی برای پیش‌بینی وجود ندارد!")
+        return
+
+    # محاسبه گل مورد انتظار
+    home_goals = (h["gf"] + a["ga"]) / 2 + 0.25
+    away_goals = (a["gf"] + h["ga"]) / 2
+
+    # محاسبه قدرت دو تیم
+    home_strength = h["points"] / h["games"]
+    away_strength = a["points"] / a["games"]
+
+    difference = home_strength - away_strength
+
+    # محاسبه احتمال اولیه نتایج
+    home_prob = max(10, 35 + difference * 15)
+    away_prob = max(10, 35 - difference * 15)
+    draw_prob = 30
+
+    # تبدیل احتمال‌ها به درصد
+    total = home_prob + away_prob + draw_prob
+
+    home_prob = home_prob / total * 100
+    away_prob = away_prob / total * 100
+    draw_prob = draw_prob / total * 100
+
+    # ذخیره نتایج پیش‌بینی
+    results = {
+        home: home_prob,
+        "مساوی": draw_prob,
+        away: away_prob
+    }
+
+    # نمایش اطلاعات
+    print("\n========== پیش‌بینی مسابقه ==========")
+
+    print(home, "در برابر", away)
+
+    print("گل مورد انتظار:",
+          round(home_goals, 1), "-",
+          round(away_goals, 1))
+
+    print("\nاحتمال نتایج:")
+
+    print("احتمال برد میزبان:",
+          round(home_prob, 1), "%")
+
+    print("احتمال مساوی:",
+          round(draw_prob, 1), "%")
+
+    print("احتمال برد مهمان:",
+          round(away_prob, 1), "%")
+
+    # انتخاب نتیجه با بیشترین احتمال
+    winner = max(results, key=results.get)
+
+    print("\nنتیجه احتمالی:", winner)
+
+    print("====================================")
+    
+    
+
+def show_matches():
+
+    # دریافت تمام مسابقات
+    cursor.execute("SELECT * FROM matches")
+
+    rows = cursor.fetchall()
+
+    print("\n========== تاریخچه مسابقات ==========")
+
+    for row in rows:
+
+        print(
+            row[1], row[3],
+            "-",
+            row[4], row[2]
+        )
+
+    if not rows:
+        print("هنوز مسابقه‌ای ثبت نشده است!")
+
+    print("====================================")
+    
+    
+def main():
+
+    while True:
+
+        print("\n===== سیستم پیش‌بینی فوتبال =====")
+
+        print("1. افزودن تیم")
+        print("2. ثبت مسابقه قبلی")
+        print("3. نمایش آمار تیم")
+        print("4. پیش‌بینی مسابقه جدید")
+        print("5. نمایش تاریخچه مسابقات")
+        print("6. خروج")
+
+        choice = input("\nانتخاب کنید: ")
+
+        if choice == "1":
+
+            name = input("نام تیم: ").strip()
+
+            if name:
+                add_team(name)
+            else:
+                print("نام تیم نمی‌تواند خالی باشد!")
+
+        elif choice == "2":
+
+            home = input("تیم میزبان: ").strip()
+            away = input("تیم مهمان: ").strip()
+
+            try:
+                hg = int(input("گل میزبان: "))
+                ag = int(input("گل مهمان: "))
+
+                add_match(home, away, hg, ag)
+
+            except ValueError:
+                print("لطفاً عدد معتبر وارد کنید!")
+
+        elif choice == "3":
+
+            team = input("نام تیم: ").strip()
+            show_stats(team)
+
+        elif choice == "4":
+
+            home = input("تیم میزبان: ").strip()
+            away = input("تیم مهمان: ").strip()
+
+            if home == away:
+                print("دو تیم باید متفاوت باشند!")
+            else:
+                predict(home, away)
+
+        elif choice == "5":
+
+            show_matches()
+
+        elif choice == "6":
+
+            print("برنامه بسته شد.")
+            break
+
+        else:
+            print("گزینه نامعتبر است!")
+
+
+# اجرای برنامه و بستن اتصال دیتابیس
+try:
+    main()
+
+finally:
+    conn.close()
